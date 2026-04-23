@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Capitales du Monde</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --card: #111827;
+    --card2: #1a2235;
+    --accent: #f5c842;
+    --accent2: #e8934a;
+    --text: #f0f4ff;
+    --muted: #8892a4;
+    --correct: #3ddc84;
+    --wrong: #ff5c5c;
+    --border: rgba(245,200,66,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(245,200,66,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(232,147,74,0.06) 0%, transparent 50%);
+  }
+
+  .screen { display:none; width:100%; max-width:520px; }
+  .screen.active { display:block; animation: fadeUp 0.5s ease; }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(24px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── HEADER ── */
+  .logo {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .logo .globe { font-size: 48px; }
+  .logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.1;
+    margin-top: 8px;
+  }
+  .logo p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 6px;
+    font-weight: 300;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .form-group input {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus {
+    border-color: var(--accent);
+  }
+  .form-group input::placeholder { color: var(--muted); }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0a0f1e;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,200,66,0.25); }
+  .btn-primary:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+
+  .error-msg {
+    color: var(--wrong);
+    font-size: 0.82rem;
+    margin-top: 10px;
+    text-align: center;
+    display: none;
+  }
+
+  /* ── QUIZ ── */
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .quiz-header .username {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .quiz-header .username span { color: var(--accent); font-weight:500; }
+
+  .score-badge {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--card2);
+    border-radius: 4px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  .question-num {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+
+  .question-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    line-height: 1.4;
+    margin-bottom: 24px;
+    color: var(--text);
+  }
+
+  .flag { font-size: 2.2rem; margin-bottom: 8px; display:block; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option {
+    background: var(--card2);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(245,200,66,0.05);
+  }
+  .option .opt-letter {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  .option.correct {
+    border-color: var(--correct);
+    background: rgba(61,220,132,0.08);
+  }
+  .option.correct .opt-letter { background: var(--correct); color: #0a0f1e; }
+  .option.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,92,92,0.08);
+  }
+  .option.wrong .opt-letter { background: var(--wrong); color: #fff; }
+  .option:disabled { cursor: default; }
+
+  .feedback {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .feedback.correct { background: rgba(61,220,132,0.1); color: var(--correct); display:flex; }
+  .feedback.wrong   { background: rgba(255,92,92,0.1);  color: var(--wrong);   display:flex; }
+
+  .btn-next {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0a0f1e;
+    display: none;
+    transition: all 0.2s;
+  }
+  .btn-next:hover { transform: translateY(-2px); }
+
+  /* ── RESULT ── */
+  .result-center { text-align: center; }
+  .result-emoji { font-size: 64px; margin-bottom: 16px; }
+  .result-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .result-label { color: var(--muted); margin: 8px 0 24px; font-size: 0.9rem; }
+  .result-msg {
+    font-size: 1rem;
+    color: var(--text);
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+  .btn-restart {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: auto;
+    padding: 12px 28px;
+  }
+  .btn-restart:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div class="screen active" id="loginScreen">
+  <div class="logo">
+    <div class="globe">🌍</div>
+    <h1>Quiz Capitales<br>du Monde</h1>
+    <p>Teste tes connaissances sur les capitales et villes du monde</p>
+  </div>
+  <div class="card">
+    <div class="form-group">
+      <label>Ton prénom</label>
+      <input type="text" id="inputName" placeholder="Ex: Christiane" />
+    </div>
+    <div class="form-group">
+      <label>Ton email</label>
+      <input type="email" id="inputEmail" placeholder="Ex: exemple@gmail.com" />
+    </div>
+    <button class="btn btn-primary" id="btnStart" onclick="startQuiz()">
+      Commencer le Quiz →
+    </button>
+    <p class="error-msg" id="errMsg">Merci de remplir tous les champs correctement.</p>
+  </div>
+</div>
+
+<!-- ── QUIZ ── -->
+<div class="screen" id="quizScreen">
+  <div class="card">
+    <div class="quiz-header">
+      <div class="username">Joueur : <span id="displayName"></span></div>
+      <div class="score-badge">Score : <span id="scoreDisplay">0</span></div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="question-num" id="questionNum">Question 1 / 10</div>
+    <span class="flag" id="questionFlag"></span>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">Question suivante →</button>
+  </div>
+</div>
+
+<!-- ── RESULT ── -->
+<div class="screen" id="resultScreen">
+  <div class="card result-center">
+    <div class="result-emoji" id="resultEmoji">🏆</div>
+    <div class="result-score" id="resultScore"></div>
+    <div class="result-label">bonnes réponses sur 10</div>
+    <div class="result-msg" id="resultMsg"></div>
+    <button class="btn btn-primary btn-restart" onclick="restartQuiz()">🔄 Rejouer</button>
+  </div>
+</div>
+
+<script>
+// ── EmailJS ──
+emailjs.init("QvKpk_Xt_Qz6yTgzw");
+
+// ── QUESTIONS ──
+const allQuestions = [
+  { flag:"🇫🇷", question:"Quelle est la capitale de la France ?", options:["Lyon","Marseille","Paris","Bordeaux"], answer:2 },
+  { flag:"🇧🇯", question:"Quelle est la capitale officielle du Bénin ?", options:["Cotonou","Abomey","Porto-Novo","Parakou"], answer:2 },
+  { flag:"🇧🇷", question:"Quelle est la capitale du Brésil ?", options:["São Paulo","Rio de Janeiro","Brasília","Salvador"], answer:2 },
+  { flag:"🇦🇺", question:"Quelle est la capitale de l'Australie ?", options:["Sydney","Melbourne","Brisbane","Canberra"], answer:3 },
+  { flag:"🇨🇦", question:"Quelle est la capitale du Canada ?", options:["Toronto","Montréal","Vancouver","Ottawa"], answer:3 },
+  { flag:"🇯🇵", question:"Quelle est la capitale du Japon ?", options:["Osaka","Kyoto","Tokyo","Hiroshima"], answer:2 },
+  { flag:"🇿🇦", question:"Quelle est la capitale administrative de l'Afrique du Sud ?", options:["Johannesburg","Cape Town","Pretoria","Durban"], answer:2 },
+  { flag:"🇦🇷", question:"Quelle est la capitale de l'Argentine ?", options:["Córdoba","Rosario","Mendoza","Buenos Aires"], answer:3 },
+  { flag:"🇪🇬", question:"Quelle est la capitale de l'Égypte ?", options:["Alexandrie","Le Caire","Louxor","Assouan"], answer:1 },
+  { flag:"🇲🇽", question:"Quelle est la capitale du Mexique ?", options:["Guadalajara","Cancún","Mexico","Monterrey"], answer:2 },
+  { flag:"🇳🇬", question:"Quelle est la capitale du Nigeria ?", options:["Lagos","Kano","Ibadan","Abuja"], answer:3 },
+  { flag:"🇮🇳", question:"Quelle est la capitale de l'Inde ?", options:["Mumbai","New Delhi","Kolkata","Chennai"], answer:1 },
+  { flag:"🇩🇪", question:"Quelle est la capitale de l'Allemagne ?", options:["Munich","Hambourg","Frankfurt","Berlin"], answer:3 },
+  { flag:"🇷🇺", question:"Quelle est la capitale de la Russie ?", options:["Saint-Pétersbourg","Moscou","Kazan","Novossibirsk"], answer:1 },
+  { flag:"🇨🇳", question:"Quelle est la capitale de la Chine ?", options:["Shanghai","Guangzhou","Pékin","Shenzhen"], answer:2 },
+  { flag:"🇰🇪", question:"Quelle est la capitale du Kenya ?", options:["Mombasa","Kisumu","Nakuru","Nairobi"], answer:3 },
+  { flag:"🇮🇹", question:"Quelle est la capitale de l'Italie ?", options:["Milan","Naples","Florence","Rome"], answer:3 },
+  { flag:"🇸🇳", question:"Quelle est la capitale du Sénégal ?", options:["Ziguinchor","Saint-Louis","Thiès","Dakar"], answer:3 },
+  { flag:"🇬🇭", question:"Quelle est la capitale du Ghana ?", options:["Kumasi","Tamale","Tema","Accra"], answer:3 },
+  { flag:"🇺🇸", question:"Quelle est la capitale des États-Unis ?", options:["New York","Los Angeles","Chicago","Washington D.C."], answer:3 },
+];
+
+let userName = "";
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+function startQuiz() {
+  const name  = document.getElementById("inputName").value.trim();
+  const email = document.getElementById("inputEmail").value.trim();
+  const err   = document.getElementById("errMsg");
+  const btn   = document.getElementById("btnStart");
+
+  if (!name || !email || !email.includes("@")) {
+    err.style.display = "block";
+    return;
+  }
+  err.style.display = "none";
+  btn.disabled = true;
+  btn.textContent = "Envoi en cours...";
+
+  userName = name;
+
+  // Send email via EmailJS
+  emailjs.send("service_gqoppcc", "template_103s49c", {
+    from_name: name,
+    from_email: email,
+    message: `${name} (${email}) vient de commencer le Quiz Capitales du Monde.`
+  }).finally(() => {
+    // Go to quiz regardless of email result
+    questions = shuffle([...allQuestions]).slice(0, 10);
+    current = 0;
+    score = 0;
+    showScreen("quizScreen");
+    loadQuestion();
+  });
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = questions[current];
+  document.getElementById("questionNum").textContent = `Question ${current+1} / 10`;
+  document.getElementById("questionFlag").textContent = q.flag;
+  document.getElementById("questionText").textContent = q.question;
+  document.getElementById("scoreDisplay").textContent = score;
+  document.getElementById("progressFill").style.width = `${(current/10)*100}%`;
+  document.getElementById("feedback").className = "feedback";
+  document.getElementById("btnNext").style.display = "none";
+  document.getElementById("displayName").textContent = userName;
+
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+  const letters = ["A","B","C","D"];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    container.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const options = document.querySelectorAll(".option");
+  const feedback = document.getElementById("feedback");
+
+  options.forEach(o => o.disabled = true);
+
+  if (idx === q.answer) {
+    score++;
+    options[idx].classList.add("correct");
+    feedback.className = "feedback correct";
+    feedback.innerHTML = "✅ Bonne réponse !";
+  } else {
+    options[idx].classList.add("wrong");
+    options[q.answer].classList.add("correct");
+    feedback.className = "feedback wrong";
+    feedback.innerHTML = `❌ Mauvaise réponse ! La bonne réponse est : <strong>${q.options[q.answer]}</strong>`;
+  }
+
+  document.getElementById("scoreDisplay").textContent = score;
+  document.getElementById("btnNext").style.display = "block";
+  document.getElementById("btnNext").textContent =
+    current < 9 ? "Question suivante →" : "Voir mon résultat 🏁";
+}
+
+function nextQuestion() {
+  current++;
+  if (current < 10) {
+    loadQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById("resultScore").textContent = score;
+  let emoji, msg;
+  if (score === 10)      { emoji="🏆"; msg="Parfait ! Tu connais les capitales du monde comme ta poche !"; }
+  else if (score >= 8)   { emoji="🌟"; msg="Excellent ! Tu as une très bonne connaissance du monde !"; }
+  else if (score >= 6)   { emoji="👍"; msg="Bien joué ! Continue à explorer le monde !"; }
+  else if (score >= 4)   { emoji="📚"; msg="Pas mal ! Encore un peu de géographie et tu seras imbattable !"; }
+  else                   { emoji="🌍"; msg="Le monde est grand ! Entraîne-toi encore et tu progresseras !"; }
+
+  document.getElementById("resultEmoji").textContent = emoji;
+  document.getElementById("resultMsg").textContent = msg;
+  showScreen("resultScreen");
+}
+
+function restartQuiz() {
+  questions = shuffle([...allQuestions]).slice(0, 10);
+  current = 0;
+  score = 0;
+  showScreen("quizScreen");
+  loadQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+</script>
+</body>
+</html>
